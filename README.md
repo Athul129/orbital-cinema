@@ -49,3 +49,5 @@ npm run preview
 - `dev-server.mjs` — local static server on port 3000.
 - `build.mjs` — build readiness check for `client/index.html`.
 - `client/space-icon.png` — site icon used by the browser document.
+
+Deployed with Vercel.
