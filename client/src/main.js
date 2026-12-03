@@ -15,6 +15,32 @@ const SCENES = [
   { id: 'black-hole', number: '10', title: 'Black hole', kicker: 'Event horizon', copy: 'Gravity folds the sky and pulls the journey inward.', accent: '#f3b562', type: 'black-hole', range: [.96, 1] },
 ]
 
+const EXPLORE = {
+  moon: {
+    label: 'Moon', speed: .76, glow: '154,176,212',
+    render: (context, x, y, radius, rotation) => planet(context, x, y, radius, 'moon', 0, rotation),
+    facts: `<p class="mars-explore-kicker">Lunar data</p>
+      <dl><div><dt>Diameter</dt><dd>About 3,475 km</dd></div><div><dt>Surface gravity</dt><dd>About 1/6 of Earth's</dd></div><div><dt>Phases</dt><dd>Sunlit view changes</dd></div></dl>
+      <p class="mars-facts-source">Source: <a href="https://science.nasa.gov/moon/facts/" target="_blank" rel="noopener noreferrer">NASA Moon Facts</a> · <a href="https://science.nasa.gov/wp-content/uploads/2024/01/62217main-moon-lithograph.pdf" target="_blank" rel="noopener noreferrer">NASA Moon data</a></p>
+      <div class="mars-fact-sections"><details><summary>Lunar phases</summary><div class="mars-fact-content"><p>The Moon's phases arise as its orbit around Earth changes how much of its sunlit half we see. Dragging this illustration only rotates its texture; it does not simulate phases.</p><p class="mars-facts-source">Source: <a href="https://science.nasa.gov/moon/moon-phases/" target="_blank" rel="noopener noreferrer">NASA Moon Phases</a></p></div></details>
+      <details><summary>Apollo</summary><div class="mars-fact-content"><p>Six Apollo missions landed astronauts on the Moon between 1969 and 1972, returning lunar samples for study.</p><p class="mars-facts-source">Source: <a href="https://www.nasa.gov/the-apollo-program/" target="_blank" rel="noopener noreferrer">NASA Apollo Program</a></p></div></details></div>`,
+  },
+  mars: {
+    label: 'Mars', speed: .76, glow: '243,89,54',
+    render: (context, x, y, radius, rotation) => planet(context, x, y, radius, 'mars', 0, rotation),
+  },
+  saturn: {
+    label: 'Saturn', speed: 1.25, glow: '243,183,108',
+    render: (context, x, y, radius, rotation) => drawSaturn(context, x, y, radius, -.2, 0, rotation),
+    facts: `<p class="mars-explore-kicker">Planetary data</p>
+      <dl><div><dt>Equatorial diameter</dt><dd>About 120,500 km</dd></div><div><dt>Rings</dt><dd>Ice, rock &amp; dust</dd></div><div><dt>Largest moon</dt><dd>Titan</dd></div></dl>
+      <p class="mars-facts-source">Source: <a href="https://science.nasa.gov/saturn/facts/" target="_blank" rel="noopener noreferrer">NASA Saturn Facts</a></p>
+      <div class="mars-fact-sections"><details><summary>Rings</summary><div class="mars-fact-content"><p>Saturn's rings contain billions of icy and rocky pieces, some coated with dust. The illustration shows a stylized ring plane, not a geographic map.</p><p class="mars-facts-source">Source: <a href="https://science.nasa.gov/saturn/facts/" target="_blank" rel="noopener noreferrer">NASA Saturn Facts</a></p></div></details>
+      <details><summary>Titan</summary><div class="mars-fact-content"><p>Titan is Saturn's largest moon. It has a thick atmosphere and lakes and seas of liquid methane and ethane.</p><p class="mars-facts-source">Source: <a href="https://science.nasa.gov/saturn/moons/titan/facts/" target="_blank" rel="noopener noreferrer">NASA Titan Facts</a></p></div></details>
+      <details><summary>Cassini</summary><div class="mars-fact-content"><p>Cassini orbited Saturn from 2004 to 2017, studying the planet, its rings, and moons. It carried the Huygens probe to Titan.</p><p class="mars-facts-source">Source: <a href="https://science.nasa.gov/mission/cassini/grand-finale/overview/" target="_blank" rel="noopener noreferrer">NASA Cassini Overview</a></p></div></details></div>`,
+  },
+}
+
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const root = document.querySelector('#root')
 
@@ -39,6 +65,7 @@ root.innerHTML = `
       <p class="eyebrow"><span class="eyebrow-rule"></span><span class="scene-kicker">Earth orbit</span></p>
       <h1 class="scene-title">Explore the universe</h1>
       <p class="scene-copy">A living world suspended in deep space.</p>
+      <button class="explore-mars" type="button" hidden>Explore Mars <span aria-hidden="true">↗</span></button>
       <div class="copy-meta"><span class="copy-line"></span><span>Transmission stable</span></div>
     </section>
 
@@ -52,16 +79,85 @@ root.innerHTML = `
     <div class="progress-track"><span class="progress-bar"></span></div>
 
     <nav class="scene-nav" aria-label="Journey scenes">
-      <span class="nav-label">Mission index</span>
+      <div class="nav-heading"><span class="nav-label">Mission index</span><button class="map-toggle" type="button" aria-haspopup="dialog">Map</button></div>
       <div class="nav-list"></div>
     </nav>
 
-    <label class="scene-select-label" for="scene-select">Mission index</label>
+    <div class="scene-select-heading"><label class="scene-select-label" for="scene-select">Mission index</label><button class="map-toggle" type="button" aria-haspopup="dialog">Map</button></div>
     <select class="scene-select" id="scene-select" aria-label="Jump to journey scene"></select>
 
     <button class="recenter" type="button">Recenter view <span>R</span></button>
     <p class="sr-status" aria-live="polite"></p>
   </main>
+  <dialog class="mars-dialog" aria-labelledby="mars-dialog-title" aria-describedby="mars-dialog-hint">
+    <div class="mars-explore">
+      <header class="mars-explore-header">
+        <div><p class="mars-explore-kicker">Mission 05 / Field view</p><h2 id="mars-dialog-title">Explore Mars</h2></div>
+        <button class="mars-continue" type="button">Continue Journey</button>
+      </header>
+      <div class="mars-explore-body">
+        <div class="mars-view">
+          <div class="mars-globe-area" tabindex="0" role="group" aria-label="Mars globe. Drag left or right to rotate. Use the controls below to rotate, zoom, or reset.">
+            <canvas class="mars-globe" aria-hidden="true"></canvas>
+          </div>
+          <p class="mars-view-hint" id="mars-dialog-hint">Drag horizontally to rotate. Use the buttons or arrow keys to explore.</p>
+          <div class="mars-controls" aria-label="Mars globe controls">
+            <button type="button" data-mars-action="left" aria-label="Rotate Mars left">← Rotate</button>
+            <button type="button" data-mars-action="right" aria-label="Rotate Mars right">Rotate →</button>
+            <button type="button" data-mars-action="out" aria-label="Zoom out">−</button>
+            <button type="button" data-mars-action="in" aria-label="Zoom in">+</button>
+            <button type="button" data-mars-action="reset">Reset view</button>
+          </div>
+        </div>
+        <aside class="mars-facts" aria-label="Mars facts">
+          <p class="mars-explore-kicker">Planetary data</p>
+          <dl>
+            <div><dt>Diameter</dt><dd>About 6,780 km</dd></div>
+            <div><dt>Surface gravity</dt><dd>About 38% of Earth's</dd></div>
+            <div><dt>Solar day</dt><dd>About 24.6 hours</dd></div>
+          </dl>
+          <p class="mars-facts-source">Source: <a href="https://science.nasa.gov/mars/facts/" target="_blank" rel="noopener noreferrer">NASA Mars Facts</a> · <a href="https://science.nasa.gov/resource/mars-quick-facts/" target="_blank" rel="noopener noreferrer">NASA Quick Facts</a></p>
+          <div class="mars-fact-sections">
+            <details>
+              <summary>Orbit</summary>
+              <div class="mars-fact-content">
+                <p>Mars orbits about 228 million km from the Sun on average. One Martian year lasts about 687 Earth days.</p>
+                <p class="mars-facts-source">Source: <a href="https://science.nasa.gov/mars/facts/" target="_blank" rel="noopener noreferrer">NASA Mars Facts</a></p>
+              </div>
+            </details>
+            <details>
+              <summary>Surface &amp; Atmosphere</summary>
+              <div class="mars-fact-content">
+                <p><strong>Air:</strong> Mars has a thin atmosphere made mostly of carbon dioxide.</p>
+                <p><strong>Temperature:</strong> The median surface temperature is about −65 °C. It varies widely with location and time of day because the thin atmosphere loses heat easily.</p>
+                <p><strong>Red color:</strong> Iron minerals in the rocks and dust oxidize, giving Mars its rusty appearance.</p>
+                <p><strong>Olympus Mons:</strong> The largest volcano in the solar system.</p>
+                <p><strong>Valles Marineris:</strong> A vast canyon system about 3,870 km long.</p>
+                <p class="mars-map-note">Landmarks are described in text; this procedural globe does not map real locations.</p>
+                <p class="mars-facts-source">Sources: <a href="https://science.nasa.gov/mars/facts/" target="_blank" rel="noopener noreferrer">NASA Mars Facts</a> · <a href="https://science.nasa.gov/solar-system/temperatures-across-our-solar-system/" target="_blank" rel="noopener noreferrer">NASA Temperatures</a></p>
+              </div>
+            </details>
+            <details>
+              <summary>Moons &amp; Missions</summary>
+              <div class="mars-fact-content">
+                <p><strong>Phobos &amp; Deimos:</strong> Mars has two small, irregularly shaped moons; Phobos is the larger and closer of the two.</p>
+                <p><strong>Curiosity:</strong> Designed to investigate whether Mars ever had conditions suitable for microbial life.</p>
+                <p><strong>Perseverance:</strong> Designed to seek signs of ancient microbial life and collect rock and soil samples for possible future return to Earth.</p>
+                <p class="mars-facts-source">Sources: <a href="https://science.nasa.gov/mars/facts/" target="_blank" rel="noopener noreferrer">NASA Mars Facts</a> · <a href="https://science.nasa.gov/mission/msl-curiosity/science/" target="_blank" rel="noopener noreferrer">NASA Curiosity Science</a> · <a href="https://science.nasa.gov/mission/mars-2020-perseverance/" target="_blank" rel="noopener noreferrer">NASA Perseverance</a></p>
+              </div>
+            </details>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </dialog>
+  <dialog class="map-dialog" aria-labelledby="map-dialog-title" aria-describedby="map-dialog-hint">
+    <div class="map-shell">
+      <header class="map-header"><div><p class="map-kicker">Odyssey 01 / Route</p><h2 id="map-dialog-title">Destination Map</h2></div><button class="map-close" type="button">Close</button></header>
+      <p class="map-hint" id="map-dialog-hint">Choose a stop to continue the journey.</p>
+      <ol class="map-route" aria-label="Journey stops"></ol>
+    </div>
+  </dialog>
   <div class="scroll-space" id="odyssey" aria-hidden="true"></div>
 `
 
@@ -82,6 +178,21 @@ const srStatus = document.querySelector('.sr-status')
 const audioButton = document.querySelector('.audio-toggle')
 const audioLabel = document.querySelector('.audio-label')
 const recenter = document.querySelector('.recenter')
+const exploreButton = document.querySelector('.explore-mars')
+const marsDialog = document.querySelector('.mars-dialog')
+const marsContinue = document.querySelector('.mars-continue')
+const marsGlobeArea = document.querySelector('.mars-globe-area')
+const marsCanvas = document.querySelector('.mars-globe')
+const marsContext = marsCanvas.getContext('2d')
+const marsControls = document.querySelector('.mars-controls')
+const marsFacts = document.querySelector('.mars-facts')
+const mapDialog = document.querySelector('.map-dialog')
+const mapRoute = document.querySelector('.map-route')
+const mapButtons = document.querySelectorAll('.map-toggle')
+const mapClose = document.querySelector('.map-close')
+const marsFactsMarkup = marsFacts.innerHTML
+const exploreTitle = document.querySelector('#mars-dialog-title')
+const exploreKicker = document.querySelector('.mars-explore-header .mars-explore-kicker')
 
 let progress = 0
 let targetProgress = 0
@@ -100,6 +211,16 @@ let launchGain
 let stars = []
 let previousTime
 let transition = 1
+let exploreSnapshot
+let mapSnapshot
+let mapDestination = null
+let mapOpener
+let exploreScene
+let marsRotation = 0
+let marsInitialRotation = 0
+let marsZoom = 1
+let marsPointerId = null
+let marsPointerX = 0
 const sceneLayer = document.createElement('canvas')
 const sceneContext = sceneLayer.getContext('2d')
 
@@ -167,6 +288,22 @@ function orbit(context, x, y, radius, aspect, angle, color, width, start = 0, en
   context.strokeStyle = color
   context.lineWidth = width
   context.stroke()
+}
+
+const SATURN_OUTER_RING = 1.24 + 30 * .041
+const EXPLORE_MIN_ZOOM = .7
+const EXPLORE_MAX_ZOOM = 1.6
+
+function drawSaturn(context, x, y, radius, tilt, time, rotation) {
+  for (const front of [false, true]) {
+    if (front) planet(context, x, y, radius, 'saturn', time, rotation)
+    for (let i = 0; i < 31; i++) {
+      if (i >= 13 && i <= 16) continue
+      orbit(context, x, y, radius * (1.24 + i * .041), .31, tilt,
+        `rgba(240,203,155,${.12 + (i % 5) * .085})`, 1 + i % 3 * .7,
+        front ? 0 : Math.PI, front ? Math.PI : Math.PI * 2)
+    }
+  }
 }
 
 function drawScene(context, scene, time, value) {
@@ -278,15 +415,7 @@ function drawScene(context, scene, time, value) {
       const r = radius * .81
       const tilt = -.29 + travel * .17
       glow(context, x, y, r * 2.7, '243,183,108', .25)
-      for (const front of [false, true]) {
-        if (front) planet(context, x, y, r, 'saturn', time * 1.25)
-        for (let i = 0; i < 31; i++) {
-          if (i >= 13 && i <= 16) continue
-          orbit(context, x, y, r * (1.24 + i * .041), .31, tilt,
-            `rgba(240,203,155,${.12 + (i % 5) * .085})`, 1 + i % 3 * .7,
-            front ? 0 : Math.PI, front ? Math.PI : Math.PI * 2)
-        }
-      }
+      drawSaturn(context, x, y, r, tilt, time * 1.25)
       break
     }
     case 'milky-way':
@@ -343,6 +472,11 @@ function drawScene(context, scene, time, value) {
 }
 
 function render(time) {
+  if (marsDialog.open || mapDialog.open) {
+    previousTime = time
+    requestAnimationFrame(render)
+    return
+  }
   const elapsed = Math.min(50, time - (previousTime ?? time))
   previousTime = time
   const response = 1 - Math.exp(-elapsed / 115)
@@ -393,6 +527,8 @@ function updateScene(scene) {
   srStatus.textContent = `${scene.number}. ${scene.title}. ${scene.copy}`
   document.querySelectorAll('.scene-nav button').forEach((button) => button.classList.toggle('active', button.dataset.scene === scene.id))
   sceneSelect.value = scene.id
+  exploreButton.hidden = !EXPLORE[scene.id]
+  if (EXPLORE[scene.id]) exploreButton.innerHTML = `Explore ${EXPLORE[scene.id].label} <span aria-hidden="true">↗</span>`
 }
 
 function buildNav() {
@@ -404,12 +540,159 @@ function buildNav() {
 }
 
 function jumpTo(id) {
+  if (marsDialog.open || mapDialog.open) return
   const scene = SCENES.find((item) => item.id === id); if (!scene) return
   targetProgress = scene.range[0] + .004
   window.scrollTo({ top: targetProgress * (document.body.scrollHeight - window.innerHeight), behavior: reducedMotion ? 'auto' : 'smooth' })
 }
 
-function syncScroll() { targetProgress = clamp(window.scrollY / Math.max(1, document.body.scrollHeight - window.innerHeight)) }
+function syncScroll() {
+  if (marsDialog.open || mapDialog.open) return
+  targetProgress = clamp(window.scrollY / Math.max(1, document.body.scrollHeight - window.innerHeight))
+}
+
+function drawExploreMars() {
+  if (!marsDialog.open || !exploreScene) return
+  const { width, height } = marsGlobeArea.getBoundingClientRect()
+  if (!width || !height) return
+  const ratio = Math.min(window.devicePixelRatio || 1, 1.5)
+  const pixelWidth = Math.round(width * ratio)
+  const pixelHeight = Math.round(height * ratio)
+  if (marsCanvas.width !== pixelWidth || marsCanvas.height !== pixelHeight) {
+    marsCanvas.width = pixelWidth
+    marsCanvas.height = pixelHeight
+  }
+  marsContext.setTransform(ratio, 0, 0, ratio, 0, 0)
+  marsContext.clearRect(0, 0, width, height)
+  // Fit the entire outer ring, including stroke, at the highest permitted zoom.
+  const radius = exploreScene.id === 'saturn'
+    ? Math.min((width / 2 - 4) / SATURN_OUTER_RING, (height / 2 - 4) / 1.05) / EXPLORE_MAX_ZOOM * marsZoom
+    : Math.min(width * .3, height * .36) * marsZoom
+  glow(marsContext, width / 2, height / 2, radius * (exploreScene.id === 'saturn' ? 2.7 : 1.7), exploreScene.config.glow, .32)
+  exploreScene.config.render(marsContext, width / 2, height / 2, radius, marsRotation)
+  marsControls.querySelector('[data-mars-action="in"]').disabled = marsZoom >= EXPLORE_MAX_ZOOM
+  marsControls.querySelector('[data-mars-action="out"]').disabled = marsZoom <= EXPLORE_MIN_ZOOM
+}
+
+function openExploreMars() {
+  const config = EXPLORE[currentScene.id]
+  if (!config || marsDialog.open) return
+  exploreScene = { id: currentScene.id, config }
+  exploreSnapshot = { scene: currentScene, scrollY: window.scrollY, progress, targetProgress, transition, previousScene, overflow: document.body.style.overflow }
+  exploreTitle.textContent = `Explore ${config.label}`
+  exploreKicker.textContent = `Mission ${currentScene.number} / Field view`
+  marsFacts.innerHTML = config.facts || marsFactsMarkup
+  marsFacts.setAttribute('aria-label', `${config.label} facts`)
+  marsGlobeArea.setAttribute('aria-label', `${config.label} globe. Drag left or right to rotate. Use the controls below to rotate, zoom, or reset.`)
+  marsControls.setAttribute('aria-label', `${config.label} globe controls`)
+  marsControls.querySelector('[data-mars-action="left"]').setAttribute('aria-label', `Rotate ${config.label} left`)
+  marsControls.querySelector('[data-mars-action="right"]').setAttribute('aria-label', `Rotate ${config.label} right`)
+  marsFacts.querySelectorAll('details').forEach((section) => { section.open = false })
+  marsInitialRotation = Math.floor((reducedMotion ? 0 : (previousTime ?? performance.now())) * config.speed * .021)
+  marsRotation = marsInitialRotation
+  marsZoom = 1
+  marsDialog.showModal()
+  document.body.style.overflow = 'hidden'
+  marsGlobeArea.focus({ preventScroll: true })
+  marsFacts.scrollTop = 0
+  drawExploreMars()
+}
+
+function restoreJourney() {
+  if (!exploreSnapshot) return
+  document.body.style.overflow = exploreSnapshot.overflow
+  window.scrollTo({ top: exploreSnapshot.scrollY, behavior: 'instant' })
+  progress = exploreSnapshot.progress
+  targetProgress = exploreSnapshot.targetProgress
+  transition = exploreSnapshot.transition
+  previousScene = exploreSnapshot.previousScene
+  currentScene = exploreSnapshot.scene
+  exploreSnapshot = null
+  exploreScene = null
+  marsPointerId = null
+  exploreButton.focus({ preventScroll: true })
+}
+
+function openMap(event) {
+  if (mapDialog.open || marsDialog.open) return
+  mapOpener = event.currentTarget
+  mapDestination = null
+  mapSnapshot = { scene: currentScene, scrollY: window.scrollY, progress, targetProgress, transition, previousScene, overflow: document.body.style.overflow }
+  mapRoute.innerHTML = SCENES.map((scene) => `<li><button type="button" data-scene="${scene.id}" ${scene.id === currentScene.id ? 'aria-current="step"' : ''} style="--stop-accent:${scene.accent}"><span class="map-number">${scene.number}</span><span class="map-stop"><strong>${scene.title}</strong>${EXPLORE[scene.id] ? '<small>Explore available</small>' : ''}</span></button></li>`).join('')
+  mapDialog.showModal()
+  document.body.style.overflow = 'hidden'
+  const activeStop = mapRoute.querySelector('[aria-current="step"]')
+  if (activeStop) {
+    mapRoute.scrollTop = activeStop.closest('li').offsetTop - mapRoute.offsetTop - (mapRoute.clientHeight - activeStop.offsetHeight) / 2
+    activeStop.focus({ preventScroll: true })
+  }
+}
+
+function closeMap() {
+  if (!mapSnapshot) return
+  const snapshot = mapSnapshot
+  const destination = mapDestination
+  mapSnapshot = null
+  mapDestination = null
+  document.body.style.overflow = snapshot.overflow
+  if (destination) {
+    // The dialog is closed and the scroll lock is released before jumpTo runs.
+    jumpTo(destination)
+  } else {
+    window.scrollTo({ top: snapshot.scrollY, behavior: 'instant' })
+    currentScene = snapshot.scene
+    progress = snapshot.progress
+    targetProgress = snapshot.targetProgress
+    transition = snapshot.transition
+    previousScene = snapshot.previousScene
+    mapOpener.focus({ preventScroll: true })
+  }
+  mapOpener = null
+}
+
+mapButtons.forEach((button) => button.addEventListener('click', openMap))
+mapClose.addEventListener('click', () => mapDialog.close())
+mapDialog.addEventListener('close', closeMap)
+mapRoute.addEventListener('click', (event) => {
+  const id = event.target.closest('button[data-scene]')?.dataset.scene
+  if (!id || !mapDialog.open || mapDestination) return
+  mapDestination = id
+  mapDialog.close()
+})
+
+function controlMars(action) {
+  if (action === 'left') marsRotation -= 18
+  if (action === 'right') marsRotation += 18
+  if (action === 'in') marsZoom = Math.min(EXPLORE_MAX_ZOOM, Math.round((marsZoom + .15) * 100) / 100)
+  if (action === 'out') marsZoom = Math.max(EXPLORE_MIN_ZOOM, Math.round((marsZoom - .15) * 100) / 100)
+  if (action === 'reset') { marsRotation = marsInitialRotation; marsZoom = 1 }
+  drawExploreMars()
+}
+
+exploreButton.addEventListener('click', openExploreMars)
+marsContinue.addEventListener('click', () => marsDialog.close())
+marsDialog.addEventListener('close', restoreJourney)
+marsControls.addEventListener('click', (event) => {
+  const action = event.target.closest('[data-mars-action]')?.dataset.marsAction
+  if (action) controlMars(action)
+})
+marsGlobeArea.addEventListener('pointerdown', (event) => {
+  if (!event.isPrimary || marsPointerId !== null) return
+  marsPointerId = event.pointerId
+  marsPointerX = event.clientX
+  marsGlobeArea.setPointerCapture(event.pointerId)
+})
+marsGlobeArea.addEventListener('pointermove', (event) => {
+  if (event.pointerId !== marsPointerId) return
+  const delta = event.clientX - marsPointerX
+  marsPointerX = event.clientX
+  if (delta) { marsRotation -= delta * .8; drawExploreMars() }
+})
+marsGlobeArea.addEventListener('lostpointercapture', () => { marsPointerId = null })
+marsGlobeArea.addEventListener('pointerup', (event) => {
+  if (event.pointerId === marsPointerId) marsGlobeArea.releasePointerCapture(event.pointerId)
+})
+new ResizeObserver(drawExploreMars).observe(marsGlobeArea)
 
 function initAudio() {
   if (audioContext) return
@@ -444,8 +727,18 @@ function updateAudio() {
 
 window.addEventListener('scroll', syncScroll, { passive: true })
 window.addEventListener('resize', resizeCanvas)
-window.addEventListener('pointermove', (event) => { if (reducedMotion || event.pointerType === 'touch') return; mouse.targetX = event.clientX / window.innerWidth * 2 - 1; mouse.targetY = event.clientY / window.innerHeight * 2 - 1 })
-window.addEventListener('keydown', (event) => { if (event.key === 'ArrowRight') jumpTo(SCENES[Math.min(SCENES.length - 1, SCENES.findIndex((scene) => scene.id === currentScene.id) + 1)].id); if (event.key === 'ArrowLeft') jumpTo(SCENES[Math.max(0, SCENES.findIndex((scene) => scene.id === currentScene.id) - 1)].id); if (event.key.toLowerCase() === 'r') { recenter.click() } })
+window.addEventListener('pointermove', (event) => { if (marsDialog.open || mapDialog.open || reducedMotion || event.pointerType === 'touch') return; mouse.targetX = event.clientX / window.innerWidth * 2 - 1; mouse.targetY = event.clientY / window.innerHeight * 2 - 1 })
+window.addEventListener('keydown', (event) => {
+  if (mapDialog.open) return
+  if (marsDialog.open) {
+    const action = { ArrowLeft: 'left', ArrowRight: 'right', '+': 'in', '=': 'in', '-': 'out', '0': 'reset' }[event.key]
+    if (action) { event.preventDefault(); controlMars(action) }
+    return
+  }
+  if (event.key === 'ArrowRight') jumpTo(SCENES[Math.min(SCENES.length - 1, SCENES.findIndex((scene) => scene.id === currentScene.id) + 1)].id)
+  if (event.key === 'ArrowLeft') jumpTo(SCENES[Math.max(0, SCENES.findIndex((scene) => scene.id === currentScene.id) - 1)].id)
+  if (event.key.toLowerCase() === 'r') recenter.click()
+})
 audioButton.addEventListener('click', toggleAudio)
 recenter.addEventListener('click', () => { mouse.targetX = 0; mouse.targetY = 0 })
 window.addEventListener('pointerdown', () => { if (audioEnabled) initAudio() }, { once: true })

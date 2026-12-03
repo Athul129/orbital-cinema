@@ -79,8 +79,8 @@ function texture(kind) {
 
 let lastKind
 let lastRotation
-export function planet(ctx, x, y, radius, kind, time) {
-  const rotation = Math.floor(time * .021) % textureWidth
+export function planet(ctx, x, y, radius, kind, time, rotationOffset) {
+  const rotation = ((Math.floor(rotationOffset ?? time * .021) % textureWidth) + textureWidth) % textureWidth
   if (kind !== lastKind || rotation !== lastRotation) {
     const map = texture(kind)
     for (const [offset, u, v, light, edge] of pixels) {
