@@ -1,0 +1,11 @@
+{
+  "name": "space-odyssey-upgrade",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node dev-server.mjs",
+    "build": "node build.mjs",
+    "preview": "node dev-server.mjs"
+  }
+}
