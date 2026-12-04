@@ -28,6 +28,7 @@ npm run preview
 - On desktop, use the Mission Index buttons to jump to any of the ten scenes.
 - On mobile, use the full-width Mission Index selector; it is generated from the same scene data and stays synchronized with scrolling.
 - Use **Map** beside the desktop Mission Index or near the mobile selector to open the Destination Map. Its ten connected stops follow journey order; the current stop is highlighted, and Moon, Mars, and Saturn are marked **Explore available**. Select a stop to travel there, or use Close or Escape to return to the same place.
+- In Destination Map, choose **Compare Worlds** to compare Earth, Moon, Mars, or Saturn in pairs. Use **Back to Map** to return to the route without changing your journey position.
 - On Moon, Mars, or Saturn, choose **Explore Moon**, **Explore Mars**, or **Explore Saturn** below the scene description to open the interactive globe and NASA-sourced facts. Drag horizontally on the globe to rotate it; use the Rotate, +, −, and Reset View buttons to adjust the view. The facts panel scrolls independently. **Continue Journey** or Escape returns to the same scene and scroll position.
 - Use the Audio toggle to enable or disable the procedural ambient audio.
 - Outside dialogs, press `ArrowRight` or `ArrowLeft` to move to the next or previous scene, or `R` to recenter the pointer-parallax view.

@@ -41,6 +41,14 @@ const EXPLORE = {
   },
 }
 
+// NASA NSSDCA detailed fact sheets: mean diameter = 2 × volumetric mean radius.
+const COMPARE_WORLDS = {
+  earth: { name: 'Earth', meanDiameterKm: 12742, gravityMs2: 9.82, siderealHours: 23.9345, source: 'https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html' },
+  moon: { name: 'Moon', meanDiameterKm: 3474.8, gravityMs2: 1.62, siderealHours: 655.720, source: 'https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html' },
+  mars: { name: 'Mars', meanDiameterKm: 6779, gravityMs2: 3.73, siderealHours: 24.6229, source: 'https://nssdc.gsfc.nasa.gov/planetary/factsheet/marsfact.html' },
+  saturn: { name: 'Saturn', meanDiameterKm: 116464, gravityMs2: 11.19, siderealHours: 10.656, source: 'https://nssdc.gsfc.nasa.gov/planetary/factsheet/saturnfact.html' },
+}
+
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const root = document.querySelector('#root')
 
@@ -154,8 +162,20 @@ root.innerHTML = `
   <dialog class="map-dialog" aria-labelledby="map-dialog-title" aria-describedby="map-dialog-hint">
     <div class="map-shell">
       <header class="map-header"><div><p class="map-kicker">Odyssey 01 / Route</p><h2 id="map-dialog-title">Destination Map</h2></div><button class="map-close" type="button">Close</button></header>
-      <p class="map-hint" id="map-dialog-hint">Choose a stop to continue the journey.</p>
-      <ol class="map-route" aria-label="Journey stops"></ol>
+      <div class="map-toolbar"><button class="compare-open" type="button">Compare Worlds</button><button class="compare-back" type="button" hidden>Back to Map</button></div>
+      <div class="map-view">
+        <p class="map-hint" id="map-dialog-hint">Choose a stop to continue the journey.</p>
+        <ol class="map-route" aria-label="Journey stops"></ol>
+      </div>
+      <section class="compare-view" aria-label="Compare Worlds" hidden>
+        <div class="compare-selectors">
+          <label>First world<select class="compare-first"></select></label>
+          <label>Second world<select class="compare-second"></select></label>
+        </div>
+        <div class="compare-results" aria-live="polite"></div>
+        <p class="compare-note">Approximate values. Mean diameter is twice the volumetric mean radius; for Saturn it refers approximately to the visible cloud tops. Gravity is mean gravitational acceleration, excluding rotation; Saturn's value is at the 1-bar atmospheric level, not a solid surface. Sidereal rotation is measured against distant stars, unlike the solar day shown in Mars Explore Mode.</p>
+        <p class="compare-sources">NASA data: <span class="compare-source-links"></span>. <a href="https://nssdc.gsfc.nasa.gov/planetary/factsheet/fact_notes.html" target="_blank" rel="noopener noreferrer">Measurement definitions</a>.</p>
+      </section>
     </div>
   </dialog>
   <div class="scroll-space" id="odyssey" aria-hidden="true"></div>
@@ -190,6 +210,14 @@ const mapDialog = document.querySelector('.map-dialog')
 const mapRoute = document.querySelector('.map-route')
 const mapButtons = document.querySelectorAll('.map-toggle')
 const mapClose = document.querySelector('.map-close')
+const mapView = document.querySelector('.map-view')
+const compareView = document.querySelector('.compare-view')
+const compareOpen = document.querySelector('.compare-open')
+const compareBack = document.querySelector('.compare-back')
+const compareFirst = document.querySelector('.compare-first')
+const compareSecond = document.querySelector('.compare-second')
+const compareResults = document.querySelector('.compare-results')
+const compareSourceLinks = document.querySelector('.compare-source-links')
 const marsFactsMarkup = marsFacts.innerHTML
 const exploreTitle = document.querySelector('#mars-dialog-title')
 const exploreKicker = document.querySelector('.mars-explore-header .mars-explore-kicker')
@@ -618,6 +646,10 @@ function openMap(event) {
   mapOpener = event.currentTarget
   mapDestination = null
   mapSnapshot = { scene: currentScene, scrollY: window.scrollY, progress, targetProgress, transition, previousScene, overflow: document.body.style.overflow }
+  showMapRoute()
+  compareFirst.value = 'earth'
+  compareSecond.value = 'mars'
+  updateComparison()
   mapRoute.innerHTML = SCENES.map((scene) => `<li><button type="button" data-scene="${scene.id}" ${scene.id === currentScene.id ? 'aria-current="step"' : ''} style="--stop-accent:${scene.accent}"><span class="map-number">${scene.number}</span><span class="map-stop"><strong>${scene.title}</strong>${EXPLORE[scene.id] ? '<small>Explore available</small>' : ''}</span></button></li>`).join('')
   mapDialog.showModal()
   document.body.style.overflow = 'hidden'
@@ -627,6 +659,51 @@ function openMap(event) {
     activeStop.focus({ preventScroll: true })
   }
 }
+
+function showMapRoute() {
+  compareView.hidden = true
+  compareBack.hidden = true
+  mapView.hidden = false
+  compareOpen.hidden = false
+}
+
+function showComparison() {
+  mapView.hidden = true
+  compareOpen.hidden = true
+  compareView.hidden = false
+  compareBack.hidden = false
+  compareView.scrollTop = 0
+  compareFirst.focus({ preventScroll: true })
+}
+
+function updateComparison() {
+  if (compareFirst.value === compareSecond.value) return
+  for (const option of compareFirst.options) option.disabled = option.value === compareSecond.value
+  for (const option of compareSecond.options) option.disabled = option.value === compareFirst.value
+  const first = COMPARE_WORLDS[compareFirst.value]
+  const second = COMPARE_WORLDS[compareSecond.value]
+  const rows = [
+    ['Mean diameter', 'km', 'meanDiameterKm', 0],
+    ['Mean gravity', 'm/s²', 'gravityMs2', 2],
+    ['Sidereal rotation period', 'hours', 'siderealHours', 2],
+  ]
+  compareResults.innerHTML = rows.map(([label, unit, key, decimals]) => `<div class="compare-row"><h3>${label} <span>(${unit})</span></h3><div class="compare-values"><span><small>${first.name}</small><strong>≈ ${first[key].toLocaleString('en-US', { maximumFractionDigits: decimals, minimumFractionDigits: decimals })} ${unit}</strong></span><span><small>${second.name}</small><strong>≈ ${second[key].toLocaleString('en-US', { maximumFractionDigits: decimals, minimumFractionDigits: decimals })} ${unit}</strong></span></div></div>`).join('')
+  compareSourceLinks.innerHTML = [first, second].map((world) => `<a href="${world.source}" target="_blank" rel="noopener noreferrer">${world.name} fact sheet</a>`).join(' · ')
+}
+
+const worldOptions = Object.entries(COMPARE_WORLDS).map(([id, world]) => `<option value="${id}">${world.name}</option>`).join('')
+compareFirst.innerHTML = worldOptions
+compareSecond.innerHTML = worldOptions
+compareFirst.value = 'earth'
+compareSecond.value = 'mars'
+updateComparison()
+compareOpen.addEventListener('click', showComparison)
+compareBack.addEventListener('click', () => {
+  showMapRoute()
+  compareOpen.focus({ preventScroll: true })
+})
+compareFirst.addEventListener('change', updateComparison)
+compareSecond.addEventListener('change', updateComparison)
 
 function closeMap() {
   if (!mapSnapshot) return
