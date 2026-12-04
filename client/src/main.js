@@ -239,6 +239,7 @@ let launchGain
 let stars = []
 let previousTime
 let transition = 1
+let journeyFrame = null
 let exploreSnapshot
 let mapSnapshot
 let mapDestination = null
@@ -500,11 +501,8 @@ function drawScene(context, scene, time, value) {
 }
 
 function render(time) {
-  if (marsDialog.open || mapDialog.open) {
-    previousTime = time
-    requestAnimationFrame(render)
-    return
-  }
+  journeyFrame = null
+  if (document.hidden || marsDialog.open || mapDialog.open) return
   const elapsed = Math.min(50, time - (previousTime ?? time))
   previousTime = time
   const response = 1 - Math.exp(-elapsed / 115)
@@ -535,7 +533,24 @@ function render(time) {
   progressBar.style.transform = `scaleX(${progress})`
   updateTelemetry()
   updateAudio()
-  requestAnimationFrame(render)
+  scheduleJourneyFrame()
+}
+
+function scheduleJourneyFrame() {
+  if (journeyFrame === null && !document.hidden && !marsDialog.open && !mapDialog.open) {
+    journeyFrame = requestAnimationFrame(render)
+  }
+}
+
+function pauseJourneyFrame() {
+  if (journeyFrame !== null) cancelAnimationFrame(journeyFrame)
+  journeyFrame = null
+  previousTime = undefined
+}
+
+function resumeJourneyFrame() {
+  previousTime = undefined
+  scheduleJourneyFrame()
 }
 
 function updateTelemetry() {
@@ -620,6 +635,7 @@ function openExploreMars() {
   marsRotation = marsInitialRotation
   marsZoom = 1
   marsDialog.showModal()
+  pauseJourneyFrame()
   document.body.style.overflow = 'hidden'
   marsGlobeArea.focus({ preventScroll: true })
   marsFacts.scrollTop = 0
@@ -639,6 +655,7 @@ function restoreJourney() {
   exploreScene = null
   marsPointerId = null
   exploreButton.focus({ preventScroll: true })
+  resumeJourneyFrame()
 }
 
 function openMap(event) {
@@ -652,6 +669,7 @@ function openMap(event) {
   updateComparison()
   mapRoute.innerHTML = SCENES.map((scene) => `<li><button type="button" data-scene="${scene.id}" ${scene.id === currentScene.id ? 'aria-current="step"' : ''} style="--stop-accent:${scene.accent}"><span class="map-number">${scene.number}</span><span class="map-stop"><strong>${scene.title}</strong>${EXPLORE[scene.id] ? '<small>Explore available</small>' : ''}</span></button></li>`).join('')
   mapDialog.showModal()
+  pauseJourneyFrame()
   document.body.style.overflow = 'hidden'
   const activeStop = mapRoute.querySelector('[aria-current="step"]')
   if (activeStop) {
@@ -725,6 +743,7 @@ function closeMap() {
     mapOpener.focus({ preventScroll: true })
   }
   mapOpener = null
+  resumeJourneyFrame()
 }
 
 mapButtons.forEach((button) => button.addEventListener('click', openMap))
@@ -803,6 +822,10 @@ function updateAudio() {
 }
 
 window.addEventListener('scroll', syncScroll, { passive: true })
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) pauseJourneyFrame()
+  else resumeJourneyFrame()
+})
 window.addEventListener('resize', resizeCanvas)
 window.addEventListener('pointermove', (event) => { if (marsDialog.open || mapDialog.open || reducedMotion || event.pointerType === 'touch') return; mouse.targetX = event.clientX / window.innerWidth * 2 - 1; mouse.targetY = event.clientY / window.innerHeight * 2 - 1 })
 window.addEventListener('keydown', (event) => {
@@ -812,12 +835,20 @@ window.addEventListener('keydown', (event) => {
     if (action) { event.preventDefault(); controlMars(action) }
     return
   }
-  if (event.key === 'ArrowRight') jumpTo(SCENES[Math.min(SCENES.length - 1, SCENES.findIndex((scene) => scene.id === currentScene.id) + 1)].id)
-  if (event.key === 'ArrowLeft') jumpTo(SCENES[Math.max(0, SCENES.findIndex((scene) => scene.id === currentScene.id) - 1)].id)
-  if (event.key.toLowerCase() === 'r') recenter.click()
+  if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+    const focusedControl = event.target instanceof Element && event.target.closest('input, select, textarea, button, a, [contenteditable], [role="slider"], [role="spinbutton"], [role="combobox"], [role="listbox"], [role="textbox"]')
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || focusedControl) return
+    event.preventDefault()
+    const index = SCENES.findIndex((scene) => scene.id === currentScene.id)
+    jumpTo(SCENES[Math.max(0, Math.min(SCENES.length - 1, index + (event.key === 'ArrowRight' ? 1 : -1)))].id)
+  }
+  if (event.key.toLowerCase() === 'r') {
+    const typing = event.target instanceof Element && event.target.closest('input, textarea, [contenteditable]')
+    if (!typing && !event.defaultPrevented && !event.altKey && !event.ctrlKey && !event.metaKey) recenter.click()
+  }
 })
 audioButton.addEventListener('click', toggleAudio)
 recenter.addEventListener('click', () => { mouse.targetX = 0; mouse.targetY = 0 })
 window.addEventListener('pointerdown', () => { if (audioEnabled) initAudio() }, { once: true })
 
-buildNav(); resizeCanvas(); syncScroll(); requestAnimationFrame(render)
+buildNav(); resizeCanvas(); syncScroll(); scheduleJourneyFrame()
