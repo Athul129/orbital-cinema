@@ -240,6 +240,7 @@ let stars = []
 let previousTime
 let transition = 1
 let journeyFrame = null
+let resizeFrame = null
 let exploreSnapshot
 let mapSnapshot
 let mapDestination = null
@@ -263,6 +264,7 @@ function sceneProgress(scene, value = progress) { return clamp((value - scene.ra
 
 function makeStars() {
   const count = window.innerWidth < 700 ? 420 : 820
+  if (stars.length === count) return
   stars = Array.from({ length: count }, (_, index) => ({
     x: Math.random(), y: Math.random(), z: Math.random(), size: Math.random() * 1.6 + .3,
     hue: index % 13 === 0 ? 42 : index % 9 === 0 ? 200 : 0, twinkle: Math.random() * Math.PI * 2,
@@ -270,16 +272,32 @@ function makeStars() {
 }
 
 function resizeCanvas() {
-  const ratio = Math.min(window.devicePixelRatio || 1, window.innerWidth < 700 ? 1.35 : 1.8)
-  canvas.width = window.innerWidth * ratio
-  canvas.height = window.innerHeight * ratio
-  canvas.style.width = `${window.innerWidth}px`
-  canvas.style.height = `${window.innerHeight}px`
+  const width = window.innerWidth
+  const height = window.innerHeight
+  const ratio = Math.min(window.devicePixelRatio || 1, width < 700 ? 1.35 : 1.8)
+  const pixelWidth = Math.round(width * ratio)
+  const pixelHeight = Math.round(height * ratio)
+  canvas.style.width = `${width}px`
+  canvas.style.height = `${height}px`
+  if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+    canvas.width = pixelWidth
+    canvas.height = pixelHeight
+  }
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
-  sceneLayer.width = canvas.width
-  sceneLayer.height = canvas.height
+  if (sceneLayer.width !== pixelWidth || sceneLayer.height !== pixelHeight) {
+    sceneLayer.width = pixelWidth
+    sceneLayer.height = pixelHeight
+  }
   sceneContext.setTransform(ratio, 0, 0, ratio, 0, 0)
   makeStars()
+}
+
+function scheduleResize() {
+  if (resizeFrame !== null) return
+  resizeFrame = requestAnimationFrame(() => {
+    resizeFrame = null
+    resizeCanvas()
+  })
 }
 
 function drawStarfield(time) {
@@ -826,7 +844,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) pauseJourneyFrame()
   else resumeJourneyFrame()
 })
-window.addEventListener('resize', resizeCanvas)
+window.addEventListener('resize', scheduleResize)
 window.addEventListener('pointermove', (event) => { if (marsDialog.open || mapDialog.open || reducedMotion || event.pointerType === 'touch') return; mouse.targetX = event.clientX / window.innerWidth * 2 - 1; mouse.targetY = event.clientY / window.innerHeight * 2 - 1 })
 window.addEventListener('keydown', (event) => {
   if (mapDialog.open) return
